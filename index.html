@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mookie® | Crumbl & Coffee</title>
+    <meta name="description" content="Mookie ofrece 4 sabores clásicos y 6 sabores rotativos mensuales. Cookies recién horneadas en Santander.">
+    
+    <!-- Google Fonts: Anton -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js para el gráfico hexagonal -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* ================= VARIABLES ================= */
+        :root {
+            --mookie-pink: #fadde0;
+            --mookie-red: #6f1415;
+            --mookie-white: #ffffff;
+            --bg-light: #fef9fa; 
+            --header-height: 65px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Helvetica World', 'Helvetica', Arial, sans-serif;
+            background-color: var(--mookie-pink);
+            /* Todo el texto de la web hereda el rojo corporativo. Cero negros o grises. */
+            color: var(--mookie-red);
+            overflow-x: hidden;
+            font-size: 15px;
+        }
+
+        h1, h2, h3, h4, .font-anton {
+            font-family: 'Anton', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: normal;
+        }
+
+        a { text-decoration: none; color: inherit; }
+
+        /* ================= HEADER Y MENÚ FULLSCREEN ================= */
+        header {
+            position: fixed; top: 0; width: 100%; height: var(--header-height);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 5%; z-index: 10000;
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            background-color: transparent;
+        }
+
+        header.scrolled {
+            background-color: var(--mookie-pink);
+            box-shadow: 0 2px 15px rgba(111, 20, 21, 0.1);
+        }
+
+        .header-logo {
+            height: 60px; /* Doblado el tamaño (antes 30px) */
+            opacity: 0; transform: translateY(-5px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .header-logo img { height: 100%; object-fit: contain; }
+        header.scrolled .header-logo { opacity: 1; transform: translateY(0); }
+
+        .menu-btn {
+            background: none; border: none; cursor: pointer;
+            display: flex; flex-direction: column; gap: 5px; padding: 5px;
+            z-index: 10001; 
+        }
+
+        .menu-btn span {
+            display: block; height: 3px; width: 26px;
+            background-color: var(--mookie-pink); border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+
+        .menu-btn span:nth-child(2) { width: 18px; }
+        header.scrolled .menu-btn span { background-color: var(--mookie-red); }
+
+        .menu-btn.open span { background-color: var(--mookie-red) !important; }
+        .menu-btn.open span:nth-child(1) { transform: rotate(45deg) translate(5px, 6px); width: 26px; }
+        .menu-btn.open span:nth-child(2) { opacity: 0; }
+        .menu-btn.open span:nth-child(3) { transform: rotate(-45deg) translate(5px, -6px); width: 26px; }
+
+        .nav-fullscreen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: var(--mookie-pink);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999; transform: translateY(-100%);
+            transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .nav-fullscreen.active { transform: translateY(0); }
+
+        .nav-fullscreen a {
+            font-family: 'Anton', sans-serif; font-size: 2.5rem; color: var(--mookie-red);
+            margin: 15px 0; opacity: 0; transform: translateY(15px);
+            transition: opacity 0.4s ease, transform 0.4s ease, color 0.2s ease;
+        }
+
+        .nav-fullscreen.active a { opacity: 1; transform: translateY(0); }
+        .nav-fullscreen a:hover { color: var(--mookie-white); } /* Rediseñado para no usar negro */
+
+        .nav-fullscreen.active a:nth-child(1) { transition-delay: 0.2s; }
+        .nav-fullscreen.active a:nth-child(2) { transition-delay: 0.25s; }
+        .nav-fullscreen.active a:nth-child(3) { transition-delay: 0.3s; }
+        .nav-fullscreen.active a:nth-child(4) { transition-delay: 0.35s; }
+        .nav-fullscreen.active a:nth-child(5) { transition-delay: 0.4s; }
+
+        /* ================= SECCIONES ================= */
+        section { padding: 70px 5%; }
+        .section-title { font-size: 2.2rem; text-align: center; margin-bottom: 40px; color: var(--mookie-red); }
+
+        /* 1. HERO */
+        #inicio {
+            padding: 0; height: 100vh; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('https://i.imgur.com/e6X4KV4.jpeg');
+            background-attachment: fixed; background-position: center; background-size: cover;
+            position: relative;
+        }
+
+        .hero-logo-wrapper { width: 80%; max-width: 550px; animation: softFade 2s ease-in-out; } /* Logo agrandado */
+        .hero-logo-wrapper img { width: 100%; height: auto; filter: drop-shadow(0px 4px 10px rgba(0,0,0,0.3)); }
+
+        @keyframes softFade {
+            0% { opacity: 0; transform: translateY(15px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        
+        .scroll-down {
+            position: absolute; bottom: 30px; animation: bounce 2s infinite;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .scroll-down svg { width: 40px; height: 40px; stroke: var(--mookie-pink); }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        /* 2. SABORES NUEVO LAYOUT (ZIG-ZAG) */
+        .sabores-wrapper { background-color: var(--mookie-white); padding: 80px 5%; }
+        .sabores-header { text-align: center; margin-bottom: 60px; }
+        .sabores-header h2 { font-size: 2.8rem; margin-bottom: 10px; color: var(--mookie-red); }
+        .sabores-header p { font-size: 1.1rem; color: var(--mookie-red); }
+
+        .flavor-row {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            margin-bottom: 80px;
+            max-width: 1000px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        @media (min-width: 768px) {
+            .flavor-row {
+                flex-direction: row;
+                justify-content: space-between;
+                text-align: left;
+            }
+            .flavor-row:nth-child(even) {
+                flex-direction: row-reverse;
+            }
+        }
+
+        .flavor-img-col {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* Placeholder temporal para tus PNGs */
+        .cookie-png-placeholder {
+            width: 100%;
+            max-width: 350px;
+            aspect-ratio: 1;
+            border: 2px dashed var(--mookie-red);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--mookie-red);
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-align: center;
+            padding: 20px;
+            background-color: var(--bg-light);
+        }
+
+        /* Esta clase será para tu imagen real cuando la pongas */
+        .flavor-img-col img.cookie-real {
+            width: 100%;
+            max-width: 450px;
+            height: auto;
+            object-fit: contain;
+            filter: drop-shadow(0px 15px 25px rgba(111,20,21,0.2));
+            transition: transform 0.4s ease;
+        }
+        .flavor-img-col img.cookie-real:hover {
+            transform: scale(1.05);
+        }
+
+        .flavor-text-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 0 20px;
+        }
+
+        .flavor-badge {
+            background-color: var(--mookie-pink);
+            color: var(--mookie-red);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .flavor-text-col h3 {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+            line-height: 1.1;
+            color: var(--mookie-red);
+        }
+
+        .flavor-text-col p {
+            font-size: 1.1rem;
+            line-height: 1.5;
+            margin-bottom: 25px;
+            color: var(--mookie-red);
+        }
+
+        /* Botón SABER MÁS */
+        .btn-saber-mas {
+            background: transparent;
+            border: 2px solid var(--mookie-red);
+            color: var(--mookie-red);
+            padding: 10px 30px;
+            border-radius: 50px;
+            font-family: 'Anton', sans-serif;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-saber-mas:hover {
+            background: var(--mookie-red);
+            color: var(--mookie-white);
+        }
+
+        .divider { height: 1px; background-color: var(--mookie-pink); max-width: 800px; margin: 0 auto 60px; }
+
+        /* ================= VISTA DE DETALLE: SABER MÁS (OVERLAY) ================= */
+        .cookie-detail-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: var(--mookie-white); z-index: 30000; 
+            overflow-y: auto; overflow-x: hidden;
+            transform: translateY(100%);
+            transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+        .cookie-detail-overlay.active { transform: translateY(0); }
+        
+        .cd-header {
+            position: sticky; top: 0; padding: 15px 5%;
+            display: flex; align-items: center; z-index: 2;
+            background: linear-gradient(to bottom, rgba(255,255,255,1) 0%, rgba(255,255,255,0) 100%);
+        }
+        .cd-back-btn {
+            background: none; border: none; font-family: 'Anton', sans-serif;
+            font-size: 1.2rem; color: var(--mookie-red); cursor: pointer;
+            display: flex; align-items: center; gap: 5px;
+        }
+        
+        .cd-image-container {
+            width: 100%; height: 40vh; min-height: 280px; max-height: 400px;
+            background-color: var(--bg-light);
+            display: flex; justify-content: center; align-items: center;
+            margin-top: -60px; padding-top: 60px;
+            border-bottom-left-radius: 40px; border-bottom-right-radius: 40px;
+        }
+        .cd-image-container img { width: 80%; height: 80%; object-fit: contain; filter: drop-shadow(0px 10px 20px rgba(111,20,21,0.2)); display: none; }
+        
+        /* Placeholder dinámico en el overlay */
+        .cd-image-placeholder { 
+            width: 250px; height: 250px; border: 2px dashed var(--mookie-red); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center; text-align: center;
+            color: var(--mookie-red); font-size: 1rem; font-weight: bold; padding: 20px;
+        }
+        
+        .cd-content { padding: 30px 5% 60px; max-width: 800px; margin: 0 auto; }
+        .cd-title { font-size: 3rem; margin-bottom: 10px; color: var(--mookie-red); line-height: 1; }
+        .cd-desc { font-size: 1.1rem; color: var(--mookie-red); line-height: 1.5; margin-bottom: 35px; }
+
+        /* Made From Scratch */
+        .cd-made-scratch h3 { font-size: 1.8rem; margin-bottom: 15px; color: var(--mookie-red); }
+        .cd-made-scratch p { font-size: 1rem; line-height: 1.6; color: var(--mookie-red); margin-bottom: 30px; }
+
+        /* Acordeón Alérgenos */
+        .cd-accordion { border: 1px solid var(--mookie-red); border-radius: 12px; overflow: hidden; }
+        .cd-acc-header { 
+            background: var(--bg-light); padding: 18px 20px; display: flex; justify-content: space-between; 
+            align-items: center; cursor: pointer; font-weight: bold; color: var(--mookie-red); 
+            font-family: 'Anton', sans-serif; font-size: 1.2rem; 
+        }
+        .cd-acc-body { 
+            padding: 0 20px; max-height: 0; overflow: hidden; 
+            transition: max-height 0.3s ease, padding 0.3s ease; background: var(--mookie-white); 
+        }
+        .cd-acc-body.open { padding: 20px; max-height: 500px; }
+        .cd-allergen-tag { 
+            display: inline-block; background: var(--bg-light); color: var(--mookie-red); 
+            border: 1px solid var(--mookie-red); padding: 8px 16px; border-radius: 50px; 
+            font-size: 0.9rem; font-weight: bold; margin: 0 8px 8px 0; 
+        }
+
+        /* 3. IA RECOMMENDER + GRÁFICO HEXAGONAL */
+        #ia-recommender { background-color: var(--mookie-pink); text-align: center; padding: 80px 5%; }
+        
+        .ia-box, .chart-box {
+            max-width: 600px; margin: 0 auto 40px; background-color: var(--mookie-white);
+            padding: 40px; border-radius: 16px; box-shadow: 0 4px 20px rgba(111,20,21,0.06);
+        }
+
+        .ia-box p { margin-bottom: 20px; line-height: 1.5; color: var(--mookie-red); }
+        
+        .ia-input {
+            width: 100%; padding: 14px 16px; border: 1px solid var(--mookie-red); border-radius: 8px;
+            font-family: inherit; font-size: 0.95rem; margin-bottom: 15px;
+            background-color: var(--bg-light); outline: none; transition: border-color 0.3s;
+            color: var(--mookie-red);
+        }
+        .ia-input::placeholder { color: rgba(111,20,21,0.5); }
+
+        .btn-ia, .btn-reserva {
+            background-color: var(--mookie-red); color: var(--mookie-white);
+            border: none; padding: 14px; width: 100%; font-family: 'Anton', sans-serif;
+            font-size: 1.1rem; border-radius: 50px; cursor: pointer; transition: background-color 0.3s;
+        }
+        .btn-ia:hover, .btn-reserva:hover { background-color: #4a0d0e; } /* Rojo más oscuro para no usar negro */
+
+        .loading-spinner {
+            display: none; margin: 20px auto; width: 24px; height: 24px;
+            border: 3px solid rgba(111,20,21,0.2); border-radius: 50%;
+            border-top-color: var(--mookie-red); animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .ia-result {
+            margin-top: 20px; padding: 15px; background-color: var(--bg-light);
+            border-left: 3px solid var(--mookie-red); border-radius: 0 8px 8px 0;
+            text-align: left; font-size: 0.95rem; display: none; color: var(--mookie-red);
+        }
+
+        /* Chart Box Styles */
+        .chart-box h3 { margin-bottom: 20px; font-size: 1.8rem; color: var(--mookie-red); }
+        .cookie-selectors {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 30px;
+        }
+        .btn-selector {
+            background-color: var(--bg-light); border: 2px solid var(--mookie-red);
+            color: var(--mookie-red); padding: 8px 16px; border-radius: 50px;
+            font-family: 'Anton', sans-serif; font-size: 1rem; cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-selector.active, .btn-selector:hover {
+            background-color: var(--mookie-red); color: var(--mookie-white);
+        }
+        .canvas-container { position: relative; width: 100%; max-width: 400px; margin: 0 auto; aspect-ratio: 1; }
+
+        /* 4. EVENTOS Y TALLERES (CON CALENDARIO) */
+        #eventos { background-color: var(--mookie-white); }
+        
+        .taller-container {
+            display: flex; flex-direction: column; gap: 40px; max-width: 1000px;
+            margin: 0 auto 60px; align-items: center;
+        }
+        @media (min-width: 768px) { .taller-container { flex-direction: row; } }
+
+        .taller-img { flex: 1; border-radius: 12px; overflow: hidden; }
+        .taller-img img { width: 100%; height: auto; display: block; }
+        
+        .taller-info { flex: 1; padding: 0 10px; }
+        .taller-info h3 { font-size: 2.5rem; margin-bottom: 15px; line-height: 1; color: var(--mookie-red); }
+        .taller-info p { margin-bottom: 15px; line-height: 1.6; color: var(--mookie-red); }
+
+        /* Calendario Grid */
+        .calendario-titulo { text-align: center; font-size: 2.2rem; margin-bottom: 30px; color: var(--mookie-red); }
+        .grid-eventos {
+            display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1000px; margin: 0 auto;
+        }
+        @media (min-width: 600px) { .grid-eventos { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 900px) { .grid-eventos { grid-template-columns: repeat(3, 1fr); } }
+
+        .evento-card {
+            background-color: var(--bg-light); border: 2px solid var(--mookie-red);
+            border-radius: 16px; padding: 30px 20px; text-align: center;
+            transition: transform 0.3s; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .evento-card:hover { transform: translateY(-5px); }
+        .evento-fecha { font-family: 'Anton', sans-serif; font-size: 2.5rem; color: var(--mookie-red); margin-bottom: 5px; line-height: 1; }
+        .evento-nombre { font-weight: bold; font-size: 1.1rem; margin-bottom: 15px; color: var(--mookie-red); }
+        .evento-plazas {
+            display: inline-block; background-color: var(--mookie-pink); color: var(--mookie-red);
+            padding: 5px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; margin-bottom: 20px;
+        }
+
+        /* 5. DÓNDE ESTAMOS */
+        .location-box { max-width: 800px; margin: 0 auto; text-align: center; }
+        .location-address { font-size: 1.1rem; font-weight: normal; font-family: 'Helvetica World', 'Helvetica', Arial, sans-serif; margin-bottom: 20px; color: var(--mookie-red); }
+        .map-iframe { width: 100%; height: 350px; border-radius: 16px; overflow: hidden; background-color: var(--mookie-pink); }
+
+        /* MODALES (RESERVA Y NEWSLETTER) */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(111, 20, 21, 0.4); /* Overlay con tono rojo en vez de gris/negro */
+            display: flex; justify-content: center; align-items: center;
+            z-index: 20000; opacity: 0; visibility: hidden; transition: opacity 0.4s ease;
+        }
+        .modal-overlay.show { opacity: 1; visibility: visible; }
+
+        .modal-card {
+            background-color: var(--mookie-white); padding: 40px; border-radius: 16px;
+            width: 90%; max-width: 380px; text-align: center; position: relative;
+            transform: translateY(20px); transition: transform 0.4s ease;
+            box-shadow: 0 15px 40px rgba(111,20,21,0.15); border: none; 
+        }
+        .modal-overlay.show .modal-card { transform: translateY(0); }
+
+        .close-modal {
+            position: absolute; top: 12px; right: 15px; font-size: 1.5rem; color: var(--mookie-pink); cursor: pointer;
+            background: none; border: none; font-family: sans-serif; transition: color 0.2s;
+        }
+        .close-modal:hover { color: var(--mookie-red); }
+
+        .modal-card h2 { font-size: 2rem; margin-bottom: 8px; color: var(--mookie-red); }
+        .modal-card p { font-size: 0.9rem; color: var(--mookie-red); margin-bottom: 25px; line-height: 1.4; }
+        
+        .modal-form input {
+            width: 100%; padding: 12px 15px; background-color: var(--bg-light); border: 1px solid var(--mookie-red); 
+            border-radius: 8px; margin-bottom: 15px; font-family: inherit; font-size: 0.9rem; color: var(--mookie-red);
+        }
+        .modal-form input::placeholder { color: rgba(111,20,21,0.5); }
+        .modal-form input:focus { outline: 1px solid var(--mookie-red); }
+        
+        .success-msg { display: none; color: var(--mookie-red); font-weight: bold; margin-top: 15px; font-size: 0.95rem; }
+
+        /* FOOTER */
+        footer { background-color: var(--mookie-red); color: var(--mookie-pink); padding: 50px 5% 30px; text-align: center; }
+        .footer-logo { height: 80px; margin-bottom: 15px; } /* Logo agrandado (antes 40px) */
+    </style>
+</head>
+<body>
+
+    <!-- Menú Fullscreen -->
+    <nav class="nav-fullscreen" id="navMenu">
+        <a href="#inicio" class="nav-link">INICIO</a>
+        <a href="#sabores" class="nav-link">SABORES</a>
+        <a href="#ia-recommender" class="nav-link">PERFIL DE SABORES</a>
+        <a href="#eventos" class="nav-link">TALLERES</a>
+        <a href="#donde-estamos" class="nav-link">DÓNDE ESTAMOS</a>
+    </nav>
+
+    <!-- Header Fijo -->
+    <header id="mainHeader">
+        <button class="menu-btn" id="menuToggle">
+            <span></span><span></span><span></span>
+        </button>
+        <div class="header-logo"><a href="#inicio"><img src="https://i.imgur.com/AFsNHfM.png" alt="Mookie"></a></div>
+    </header>
+
+    <main>
+        <!-- 1. INICIO HERO -->
+        <section id="inicio">
+            <div class="hero-logo-wrapper">
+                <img src="https://i.imgur.com/Xve01dT.png" alt="Mookie Crumbl & Coffee">
+            </div>
+            <a href="#sabores" class="scroll-down">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </a>
+        </section>
+
+        <!-- 2. SABORES (LAYOUT EN ZIG-ZAG) -->
+        <div class="sabores-wrapper" id="sabores">
+            <div class="sabores-header">
+                <h2 class="font-anton">DROPS DEL MES</h2>
+                <p>Sabores rotativos. Solo disponibles este mes.</p>
+            </div>
+
+            <!-- Drop 1 -->
+            <article class="flavor-row">
+                <div class="flavor-img-col">
+                    <img src="https://i.imgur.com/fPALMq8.png" alt="Matchdamia" class="cookie-real">
+                </div>
+                <div class="flavor-text-col">
+                    <span class="flavor-badge">This Month Only</span>
+                    <h3 class="font-anton">MATCHDAMIA</h3>
+                    <p>Twist vibrante de matcha y crujientes nueces de macadamia.</p>
+                    <button class="btn-saber-mas" onclick="abrirSaberMas('matchdamia')">SABER MÁS</button>
+                </div>
+            </article>
+
+            <!-- Drop 2 -->
+            <article class="flavor-row">
+                <div class="flavor-img-col">
+                    <img src="https://i.imgur.com/kNVn5Gk.png" alt="Biscoff Madness" class="cookie-real">
+                </div>
+                <div class="flavor-text-col">
+                    <span class="flavor-badge">This Month Only</span>
+                    <h3 class="font-anton">BISCOFF MADNESS</h3>
+                    <p>Relleno líquido de Lotus, masa suave especiada y sal en escamas.</p>
+                    <button class="btn-saber-mas" onclick="abrirSaberMas('biscoff')">SABER MÁS</button>
+                </div>
+            </article>
+
+            <!-- Drop 3 -->
+            <article class="flavor-row">
+                <div class="flavor-img-col">
+                    <img src="https://i.imgur.com/f3AxVyv.png" alt="S'mores & Choc" class="cookie-real">
+                </div>
+                <div class="flavor-text-col">
+                    <span class="flavor-badge">This Month Only</span>
+                    <h3 class="font-anton">S'MORES & CHOC</h3>
+                    <p>Galleta tostada con nubes derretidas y chocolate fundido.</p>
+                    <button class="btn-saber-mas" onclick="abrirSaberMas('smores')">SABER MÁS</button>
+                </div>
+            </article>
+
+            <div class="divider"></div>
+
+            <div class="sabores-header">
+                <h2 class="font-anton">NUESTROS CLÁSICOS</h2>
+                <p>Las recetas que siempre encontrarás en vitrina.</p>
+            </div>
+
+            <!-- Clásico 1 -->
+            <article class="flavor-row">
+                <div class="flavor-img-col">
+                    <img src="https://i.imgur.com/bPsoNji.png" alt="Milk Chocolate Chip" class="cookie-real">
+                </div>
+                <div class="flavor-text-col">
+                    <h3 class="font-anton">MILK CHOCOLATE CHIP</h3>
+                    <p>Nuestra receta original. Chunks gigantes de chocolate fundido.</p>
+                    <button class="btn-saber-mas" onclick="abrirSaberMas('milkchocolate')">SABER MÁS</button>
+                </div>
+            </article>
+
+            <!-- Clásico 2 -->
+            <article class="flavor-row">
+                <div class="flavor-img-col">
+                    <img src="https://i.imgur.com/ug8wvwO.png" alt="Red Velvet" class="cookie-real">
+                </div>
+                <div class="flavor-text-col">
+                    <h3 class="font-anton">RED VELVET</h3>
+                    <p>Sabor inconfundible con centro de crema de queso dulce.</p>
+                    <button class="btn-saber-mas" onclick="abrirSaberMas('redvelvet')">SABER MÁS</button>
+                </div>
+            </article>
+
+            <!-- Clásico 3 -->
+            <article class="flavor-row">
+                <div class="flavor-img-col">
+                    <img src="https://i.imgur.com/KQ6an2c.png" alt="Dark Chocolate" class="cookie-real">
+                </div>
+                <div class="flavor-text-col">
+                    <h3 class="font-anton">DARK CHOCOLATE</h3>
+                    <p>Para los más atrevidos. Masa oscura intensa y trozos de chocolate puro.</p>
+                    <button class="btn-saber-mas" onclick="abrirSaberMas('darkchocolate')">SABER MÁS</button>
+                </div>
+            </article>
+        </div>
+
+        <!-- 3. IA RECOMMENDER + GRÁFICO HEXAGONAL -->
+        <section id="ia-recommender">
+            <h2 class="section-title font-anton">¿NO SABES QUÉ ELEGIR?</h2>
+            
+            <!-- Buscador IA -->
+            <div class="ia-box">
+                <p>Dile a nuestra IA cómo te sientes hoy o qué se te antoja, y te recomendará tu Mookie perfecta.</p>
+                <input type="text" id="aiInput" class="ia-input" placeholder="Ej: He tenido un mal día y necesito consuelo dulce...">
+                <button onclick="llamarGemini()" class="btn-ia" id="btnIa">RECOMENDAR MOOKIE</button>
+                <div class="loading-spinner" id="iaLoading"></div>
+                <div class="ia-result" id="iaResponse"></div>
+            </div>
+
+            <!-- Gráfico de Sabores Hexagonal -->
+            <div class="chart-box">
+                <h3 class="font-anton">PERFIL DE SABORES</h3>
+                <p style="margin-bottom: 40px;">Selecciona una galleta para ver sus notas en nuestro gráfico.</p>
+                
+                <div class="cookie-selectors">
+                    <button class="btn-selector active" onclick="updateChart('milkchocolate', this)">Milk Choc</button>
+                    <button class="btn-selector" onclick="updateChart('redvelvet', this)">Red Velvet</button>
+                    <button class="btn-selector" onclick="updateChart('darkchocolate', this)">Dark Choc</button>
+                    <button class="btn-selector" onclick="updateChart('matcha', this)">Matchdamia</button>
+                    <button class="btn-selector" onclick="updateChart('biscoff', this)">Biscoff</button>
+                </div>
+
+                <div class="canvas-container">
+                    <canvas id="flavorChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. EVENTOS Y TALLERES CON CALENDARIO -->
+        <section id="eventos">
+            <div class="taller-container">
+                <div class="taller-img">
+                    <img src="https://i.imgur.com/UpF4HVl.png" alt="Mookies partidas">
+                </div>
+                <div class="taller-info">
+                    <h3 class="font-anton">TALLER: <br>COCINA TUS MOOKIES</h3>
+                    <p>No somos solo una tienda, somos un espacio de expresión. Cada mes organizamos talleres donde te enseñamos desde cero a crear la masa perfecta y el browned butter ideal.</p>
+                    <p>Ven, manchate las manos y hornea tu propia personalidad en forma de Mookie.</p>
+                </div>
+            </div>
+
+            <h3 class="calendario-titulo font-anton">CALENDARIO DE TALLERES</h3>
+            <div class="grid-eventos">
+                <!-- Taller 1 -->
+                <div class="evento-card">
+                    <div>
+                        <div class="evento-fecha">15 MAY</div>
+                        <div class="evento-nombre">MOOKIE BASICS</div>
+                        <div class="evento-plazas">4 Plazas Disponibles</div>
+                    </div>
+                    <button class="btn-reserva" onclick="abrirReserva('15 de Mayo', 'Mookie Basics')">APUNTARSE</button>
+                </div>
+                <!-- Taller 2 -->
+                <div class="evento-card">
+                    <div>
+                        <div class="evento-fecha">22 MAY</div>
+                        <div class="evento-nombre">ESPECIAL RED VELVET</div>
+                        <div class="evento-plazas">2 Plazas Disponibles</div>
+                    </div>
+                    <button class="btn-reserva" onclick="abrirReserva('22 de Mayo', 'Especial Red Velvet')">APUNTARSE</button>
+                </div>
+                <!-- Taller 3 -->
+                <div class="evento-card" style="opacity: 0.8;">
+                    <div>
+                        <div class="evento-fecha">05 JUN</div>
+                        <div class="evento-nombre">MASTERCLASS RELLENOS</div>
+                        <!-- Color rosa y rojo en vez de gris -->
+                        <div class="evento-plazas" style="background-color: var(--mookie-pink); color: var(--mookie-red);">COMPLETO</div>
+                    </div>
+                    <!-- Boton sin usar gris oscuro -->
+                    <button class="btn-reserva" style="background-color: var(--mookie-pink); color: var(--mookie-red); border: 2px solid var(--mookie-red); cursor: not-allowed;" disabled>AGOTADO</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. UBICACIÓN -->
+        <section id="donde-estamos" style="background-color: var(--mookie-pink);">
+            <h2 class="section-title font-anton">DÓNDE ESTAMOS</h2>
+            <div class="location-box">
+                <p class="location-address">C. Calderón de la Barca, 39002 Santander, Cantabria</p>
+                <div class="map-iframe">
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2886.295413349911!2d-3.810141684501918!3d43.46077387912788!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xd4c414a338cdfe5%3A0xc3cf9c988c8350bc!2sC.%20Calder%C3%B3n%20de%20la%20Barca%2C%2039002%20Santander%2C%20Cantabria!5e0!3m2!1ses!2ses!4v1680000000000!5m2!1ses!2ses" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= VISTA DE DETALLE DE LA GALLETA (SABER MÁS) ================= -->
+    <div class="cookie-detail-overlay" id="cookieDetailOverlay">
+        <div class="cd-header">
+            <button class="cd-back-btn" onclick="cerrarSaberMas()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                VOLVER
+            </button>
+        </div>
+        
+        <div class="cd-image-container">
+            <!-- Imagen real si existe o placeholder -->
+            <img id="cdImage" src="" alt="Cookie">
+            <div class="cd-image-placeholder" id="cdImagePlaceholder">[PNG TRANSPARENTE AQUÍ]</div>
+        </div>
+        
+        <div class="cd-content">
+            <h2 class="cd-title font-anton" id="cdTitle">NOMBRE GALLETA</h2>
+            <p class="cd-desc" id="cdDesc">Descripción de la galleta...</p>
+
+            <!-- Made from scratch -->
+            <div class="cd-made-scratch">
+                <h3 class="font-anton">MADE FROM SCRATCH™</h3>
+                <p id="cdIngredients">Harina, mantequilla, azúcar, amor...</p>
+            </div>
+
+            <!-- Acordeón Alérgenos -->
+            <div class="cd-accordion">
+                <div class="cd-acc-header" onclick="toggleAllergens()">
+                    ALÉRGENOS
+                    <span id="cdAccIcon">+</span>
+                </div>
+                <div class="cd-acc-body" id="cdAllergensBody">
+                    <!-- Los tags de alérgenos se rellenan mediante JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Reserva de Talleres -->
+    <div class="modal-overlay" id="modalReserva">
+        <div class="modal-card">
+            <button class="close-modal" onclick="cerrarReserva()">&times;</button>
+            <h2 class="font-anton">RESERVA TU PLAZA</h2>
+            <p id="reservaDetalles" style="font-weight: bold;"></p>
+            
+            <form class="modal-form" id="formReserva">
+                <input type="text" placeholder="Nombre completo" required>
+                <input type="tel" placeholder="Teléfono" required>
+                <button type="submit" class="btn-reserva" id="btnConfirmarReserva">CONFIRMAR</button>
+                <div id="reservaSuccess" class="success-msg">¡Reserva solicitada! Te contactaremos pronto.</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pop Up Newsletter Minimalista -->
+    <div class="modal-overlay" id="newsletterPopup">
+        <div class="modal-card">
+            <button class="close-modal" id="closePopupBtn">&times;</button>
+            <img src="https://i.imgur.com/AFsNHfM.png" alt="Mookie" style="height: 120px; object-fit: contain; width: 100%; margin-bottom: 20px;">
+            <h2 class="font-anton">THE DROP</h2>
+            <p>Déjanos tu email para enterarte de los nuevos sabores mensuales antes que nadie.</p>
+            <form class="modal-form" id="newsletterForm">
+                <input type="email" placeholder="Email" required>
+                <button type="submit" class="btn-reserva" id="btnNews">SUSCRIBIRME</button>
+                <div id="newsSuccess" class="success-msg">¡Ya eres parte de The Drop!</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-socials" style="margin-bottom: 20px;">
+            <!-- Icono de Instagram -->
+            <a href="https://www.instagram.com/mookies.es/" target="_blank">
+                <img src="https://img.icons8.com/ios11/512/FFFFFF/instagram-new.png" alt="Instagram" style="width: 35px; height: 35px; transition: transform 0.3s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+            </a>
+        </div>
+        <img src="https://i.imgur.com/Xve01dT.png" alt="Mookie" class="footer-logo">
+        <p style="font-weight: bold; font-size: 0.9rem; margin-bottom: 5px;">Crumbl & Coffee.</p>
+        <p style="font-size: 0.8rem; margin-bottom: 15px;">&copy; <span id="year"></span> MOOKIE®. Todos los derechos reservados.</p>
+        
+        <div style="font-size: 0.8rem; font-weight: bold;">
+            <a href="#" style="color: inherit; text-decoration: none;">Aviso Legal</a> · 
+            <a href="#" style="color: inherit; text-decoration: none;">Privacidad</a> · 
+            <a href="#" style="color: inherit; text-decoration: none;">Cookies</a>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // ================= UI LOGIC =================
+        const menuToggle = document.getElementById('menuToggle');
+        const navMenu = document.getElementById('navMenu');
+        const header = document.getElementById('mainHeader');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        menuToggle.addEventListener('click', () => {
+            menuToggle.classList.toggle('open');
+            navMenu.classList.toggle('active');
+            if(navMenu.classList.contains('active')) {
+                header.style.backgroundColor = 'transparent'; header.style.boxShadow = 'none';
+            } else {
+                header.style.backgroundColor = ''; header.style.boxShadow = '';
+                if (window.scrollY > 30) header.classList.add('scrolled');
+            }
+        });
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                menuToggle.classList.remove('open'); navMenu.classList.remove('active');
+                header.style.backgroundColor = ''; header.style.boxShadow = '';
+            });
+        });
+
+        window.addEventListener('scroll', () => {
+            if(!navMenu.classList.contains('active')) {
+                if (window.scrollY > 30) header.classList.add('scrolled');
+                else header.classList.remove('scrolled');
+            }
+        });
+
+        // ================= DATA Y LÓGICA DE "SABER MÁS" (VISTA DETALLE) =================
+        const galletasDetalle = {
+            'matchdamia': {
+                nombre: 'MATCHDAMIA',
+                desc: 'Twist vibrante de matcha y crujientes nueces de macadamia.',
+                imgUrl: 'https://i.imgur.com/fPALMq8.png',
+                ingredientes: 'Harina de trigo, mantequilla tostada (browned butter), azúcar moreno, matcha de grado culinario, nueces de macadamia tostadas, huevos frescos, extracto de vainilla, levadura y sal.',
+                alergenos: ['Gluten', 'Lácteos', 'Huevos', 'Frutos de cáscara']
+            },
+            'biscoff': {
+                nombre: 'BISCOFF MADNESS',
+                desc: 'Relleno líquido de Lotus, masa suave especiada y sal en escamas.',
+                imgUrl: 'https://i.imgur.com/kNVn5Gk.png',
+                ingredientes: 'Harina de trigo, crema de galleta Lotus Biscoff, mantequilla de alta calidad, azúcar moreno, canela, nuez moscada, huevos, levadura y un toque de sal marina en escamas.',
+                alergenos: ['Gluten', 'Lácteos', 'Huevos', 'Soja']
+            },
+            'smores': {
+                nombre: 'S\'MORES & CHOC',
+                desc: 'Galleta tostada con nubes derretidas y chocolate fundido.',
+                imgUrl: 'https://i.imgur.com/f3AxVyv.png',
+                ingredientes: 'Harina de trigo, mantequilla, azúcar, trozos de chocolate con leche intenso, mini nubes (marshmallows), galleta graham triturada, huevos, extracto de vainilla y levadura.',
+                alergenos: ['Gluten', 'Lácteos', 'Huevos', 'Soja']
+            },
+            'milkchocolate': {
+                nombre: 'MILK CHOCOLATE CHIP',
+                desc: 'Nuestra receta original. Chunks gigantes de chocolate fundido.',
+                imgUrl: 'https://i.imgur.com/bPsoNji.png',
+                ingredientes: 'Harina de trigo, mantequilla tostada (browned butter), azúcar moreno, azúcar blanco, chunks gigantes de chocolate con leche, huevos frescos, levadura y toque de sal.',
+                alergenos: ['Gluten', 'Lácteos', 'Huevos', 'Soja']
+            },
+            'redvelvet': {
+                nombre: 'RED VELVET',
+                desc: 'Sabor inconfundible con centro de crema de queso dulce.',
+                imgUrl: 'https://i.imgur.com/ug8wvwO.png',
+                ingredientes: 'Harina de trigo, cacao puro en polvo, mantequilla, azúcar, crema de queso (cream cheese) artesanal, colorante rojo natural, huevos, extracto de vainilla, una pizca de vinagre y bicarbonato.',
+                alergenos: ['Gluten', 'Lácteos', 'Huevos']
+            },
+            'darkchocolate': {
+                nombre: 'DARK CHOCOLATE',
+                desc: 'Para los más atrevidos. Masa oscura intensa y trozos de chocolate puro.',
+                imgUrl: 'https://i.imgur.com/KQ6an2c.png',
+                ingredientes: 'Harina de trigo, cacao holandés de doble proceso, mantequilla, azúcar, trozos de chocolate negro 70% y chocolate blanco, huevos, extracto de vainilla y levadura.',
+                alergenos: ['Gluten', 'Lácteos', 'Huevos', 'Soja']
+            }
+        };
+
+        const overlayDetalle = document.getElementById('cookieDetailOverlay');
+
+        function abrirSaberMas(id) {
+            const data = galletasDetalle[id];
+            
+            // Llenar contenido
+            document.getElementById('cdTitle').textContent = data.nombre;
+            document.getElementById('cdDesc').textContent = data.desc;
+            document.getElementById('cdIngredients').textContent = data.ingredientes;
+            
+            const cdImage = document.getElementById('cdImage');
+            const cdPlaceholder = document.getElementById('cdImagePlaceholder');
+            
+            if(data.imgUrl) {
+                cdImage.src = data.imgUrl;
+                cdImage.style.display = 'block';
+                cdPlaceholder.style.display = 'none';
+            } else {
+                cdImage.style.display = 'none';
+                cdPlaceholder.style.display = 'flex';
+                cdPlaceholder.textContent = data.imgPlaceholder;
+            }
+            
+            // Llenar alérgenos dinámicamente
+            const alergenosBody = document.getElementById('cdAllergensBody');
+            alergenosBody.innerHTML = '';
+            data.alergenos.forEach(al => {
+                const span = document.createElement('span');
+                span.className = 'cd-allergen-tag';
+                span.textContent = al;
+                alergenosBody.appendChild(span);
+            });
+
+            // Resetear estado del acordeón
+            alergenosBody.classList.remove('open');
+            document.getElementById('cdAccIcon').textContent = '+';
+
+            // Mostrar Overlay y bloquear scroll del fondo
+            overlayDetalle.classList.add('active');
+            document.body.style.overflow = 'hidden'; 
+        }
+
+        function cerrarSaberMas() {
+            overlayDetalle.classList.remove('active');
+            document.body.style.overflow = ''; 
+        }
+
+        // Lógica del Acordeón de Alérgenos
+        function toggleAllergens() {
+            const accBody = document.getElementById('cdAllergensBody');
+            const accIcon = document.getElementById('cdAccIcon');
+            if (accBody.classList.contains('open')) {
+                accBody.classList.remove('open');
+                accIcon.textContent = '+';
+            } else {
+                accBody.classList.add('open');
+                accIcon.textContent = '−';
+            }
+        }
+
+        // ================= MODALES (RESERVA Y NEWSLETTER) =================
+        const popupNews = document.getElementById('newsletterPopup');
+        const closeNewsBtn = document.getElementById('closePopupBtn');
+        let popupTriggered = false;
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 800 && !popupTriggered) {
+                popupTriggered = true; setTimeout(() => { popupNews.classList.add('show'); }, 1500);
+            }
+        });
+
+        closeNewsBtn.addEventListener('click', () => popupNews.classList.remove('show'));
+        
+        document.getElementById('newsletterForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            document.getElementById('btnNews').style.display = 'none';
+            document.getElementById('newsSuccess').style.display = 'block';
+            setTimeout(() => popupNews.classList.remove('show'), 2000); 
+        });
+
+        const modalReserva = document.getElementById('modalReserva');
+        function abrirReserva(fecha, nombre) {
+            document.getElementById('reservaDetalles').innerHTML = `${nombre}<br><span style="font-weight:normal; font-size:0.9rem;">${fecha}</span>`;
+            document.getElementById('btnConfirmarReserva').style.display = 'block';
+            document.getElementById('reservaSuccess').style.display = 'none';
+            document.getElementById('formReserva').reset();
+            modalReserva.classList.add('show');
+        }
+        function cerrarReserva() { modalReserva.classList.remove('show'); }
+
+        document.getElementById('formReserva').addEventListener('submit', (e) => {
+            e.preventDefault();
+            document.getElementById('btnConfirmarReserva').style.display = 'none';
+            document.getElementById('reservaSuccess').style.display = 'block';
+            setTimeout(cerrarReserva, 2500);
+        });
+
+        // ================= GEMINI API INTEGRATION =================
+        const apiKey = ""; 
+        
+        async function fetchGeminiWithBackoff(prompt, retries = 5, delay = 1000) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: {
+                    parts: [{ text: "Eres un recomendador amigable de la pastelería Mookie en Santander. El cliente te dirá qué se le antoja o cómo se siente, y tú debes recomendarle UNA galleta de la carta (Red Velvet, Milk Chocolate Chip, Dark Chocolate, Matchdamia o Biscoff Madness). Responde en español, en 1 o 2 líneas, de forma muy apetecible y moderna." }]
+                }
+            };
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "Problemas en el horno de IA...";
+                } catch (error) {
+                    if (i === retries - 1) return "Vaya, parece que nuestro recomendador está tomando un café. ¡Pásate por la tienda y te asesoramos en persona!";
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; 
+                }
+            }
+        }
+
+        async function llamarGemini() {
+            const inputEl = document.getElementById('aiInput');
+            const responseEl = document.getElementById('iaResponse');
+            const loadingEl = document.getElementById('iaLoading');
+            const btnEl = document.getElementById('btnIa');
+            if (!inputEl.value.trim()) return;
+
+            btnEl.style.display = 'none'; loadingEl.style.display = 'block'; responseEl.style.display = 'none';
+            const response = await fetchGeminiWithBackoff(`Antojo del cliente: "${inputEl.value.trim()}"`);
+            loadingEl.style.display = 'none'; btnEl.style.display = 'block';
+            responseEl.textContent = response; responseEl.style.display = 'block';
+        }
+
+        // ================= GRÁFICO HEXAGONAL (CHART.JS) =================
+        const flavorData = {
+            milkchocolate: { label: "Milk Chocolate Chip", data: [8, 5, 6, 7, 5, 9] }, 
+            redvelvet: { label: "Red Velvet", data: [9, 3, 5, 2, 10, 6] },
+            darkchocolate: { label: "Dark Chocolate", data: [6, 7, 10, 4, 6, 5] },
+            matcha: { label: "Matchdamia", data: [7, 8, 6, 3, 4, 8] },
+            biscoff: { label: "Biscoff Madness", data: [10, 4, 7, 5, 9, 7] }
+        };
+
+        const ctx = document.getElementById('flavorChart').getContext('2d');
+        
+        let radarChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['Dulzor', 'Crujiente', 'Intensidad Cacao', 'Toque Salado', 'Relleno Cremoso', 'Mantequilla Tostada'],
+                datasets: [{
+                    label: flavorData.milkchocolate.label,
+                    data: flavorData.milkchocolate.data,
+                    backgroundColor: 'rgba(111, 20, 21, 0.2)', 
+                    borderColor: '#6f1415', 
+                    pointBackgroundColor: '#fadde0', 
+                    pointBorderColor: '#6f1415',
+                    pointHoverBackgroundColor: '#fadde0',
+                    pointHoverBorderColor: '#6f1415',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(111, 20, 21, 0.2)' },
+                        grid: { color: 'rgba(111, 20, 21, 0.1)' },
+                        pointLabels: { font: { family: 'Anton', size: 12 }, color: '#6f1415' },
+                        ticks: { display: false, min: 0, max: 10 } 
+                    }
+                },
+                plugins: {
+                    legend: { display: false }, 
+                    tooltip: {
+                        backgroundColor: '#6f1415',
+                        titleFont: { family: 'Helvetica', size: 14 },
+                        bodyFont: { family: 'Helvetica', size: 13 },
+                        displayColors: false
+                    }
+                }
+            }
+        });
+
+        window.updateChart = function(cookieKey, btnElement) {
+            document.querySelectorAll('.btn-selector').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+            radarChart.data.datasets[0].label = flavorData[cookieKey].label;
+            radarChart.data.datasets[0].data = flavorData[cookieKey].data;
+            radarChart.update();
+        };
+
+    </script>
+</body>
+</html>
